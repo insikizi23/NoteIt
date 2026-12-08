@@ -3,10 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <title>NoteIt</title>
+    <style>
+      body { font-family: system-ui, sans-serif; padding: 12px; }
+      .row { margin: 6px 0; }
+      .label { color: #666; font-size: 12px; }
+      .value { font-size: 15px; word-break: break-all; }
+      #time { font-size: 28px; font-weight: 600; }
+    </style>
   </head>
   <body>
     <h1>NoteIt</h1>
-    <p id="status">Side panel loaded.</p>
+    <p id="message">Open a YouTube video to start.</p>
+    <div id="info" hidden>
+      <div class="row"><div class="label">Video</div><div id="title" class="value"></div></div>
+      <div class="row"><div class="label">Key</div><div id="key" class="value"></div></div>
+      <div class="row"><div class="label">Time</div><div id="time"></div></div>
+      <div class="row"><div class="label">Status</div><div id="status" class="value"></div></div>
+    </div>
     <script type="module" src="./index.js"></script>
   </body>
 </html>
