@@ -1,0 +1,1 @@
+console.log('NoteIt side panel loaded')

@@ -1,0 +1,1 @@
+console.log('NoteIt content script loaded on', location.href)
