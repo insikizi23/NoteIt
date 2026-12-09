@@ -1,4 +1,4 @@
-import { listNotepads, createNotepad } from '../lib/api.js'
+import { listNotepads, createNotepad, listNotes, addNote } from '../lib/api.js'
 
 const $ = (id) => document.getElementById(id)
 
@@ -29,7 +29,52 @@ function renderNotepad() {
   $('notepad').hidden = !current
   $('notepad-none').hidden = !!current
   if (current) $('notepad-name').textContent = current.name
+  renderNotes()
 }
+
+async function renderNotes() {
+  const box = $('notes')
+  box.textContent = ''
+  if (!current) return
+
+  const notes = await listNotes(current.notepadId)
+  for (const note of notes) {
+    const row = document.createElement('div')
+    row.className = 'row'
+    row.textContent = `${formatTime(note.timestampSec)} ${note.text}`
+    
+    // enable seek when clicked by sending a msg thru chrome tabs
+    row.style.cursor = 'pointer'
+    row.addEventListener('click', async () => {
+      // have chrome.tabs query for tabs that are currently selected and in the browser window of the extension
+      // it will always return one tab, but the type is an array, so [tab] destructures it by pulling the first item
+      // [tab] is basically using tabs[0]
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+      if (tab?.id) {
+        chrome.tabs.sendMessage(tab.id, {
+          type: 'NOTEIT_SEEK',
+          seconds: note.timestampSec,
+        })
+      }
+    })
+
+    box.appendChild(row)
+  }
+}
+
+$('note-form').addEventListener('submit', async (e) => {
+  e.preventDefault()
+  const text = $('note-text').value.trim()
+  if (!current || !text || !lastState) return 
+
+  await addNote(current.notepadId, {
+    timestampSec: lastState.currentTime ?? 0,
+    text,
+  })
+
+  $('note-text').value = '' //lets placeholder takeover in html
+  renderNotes()
+})
 
 // for the element 'create' in index.html, add an eventlistener for clicks
 $('create').addEventListener('click', async () => {

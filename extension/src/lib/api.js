@@ -1,9 +1,11 @@
-// correct functions, but what's inside them will be replaced with insiah's cloud stuff.
-// right now, it just stores stuff to local storage for david to get to work
+// correct functions with some helpers for frontend while backend is in dev.
+// what's inside will be replaced with insiah's cloud stuff.
 
+// bucket names for local storage
 const NOTEPADS_KEY = 'noteit_notepads';
 const NOTES_KEY = 'noteit_notes';
 
+// read the notepads from localstorage and return them in an object
 function load() {
   try {
     return JSON.parse(localStorage.getItem(NOTEPADS_KEY)) || [];
@@ -12,10 +14,12 @@ function load() {
   }
 }
 
+// turns list into text and saves to localstorage bc local can only store text
 function save(list) {
   localStorage.setItem(NOTEPADS_KEY, JSON.stringify(list));
 }
 
+// same as load but for Notes
 function loadNotes() {
   try {
     return JSON.parse(localStorage.getItem(NOTES_KEY)) || {};
@@ -47,7 +51,7 @@ export async function createNotepad({ videoKey, videoUrl, videoTitle, name }) {
 // GET /notepads/{notepadId}/notes  (sorted by time)
 export async function listNotes(notepadId) {
   const notes = loadNotes()[notepadId] || [];
-  return [...notes].sort((a, b) => a.timestampSec - b.timestampSec);
+  return [...notes].sort((a, b) => a.timestampSec - b.timestampSec); //"..." makes a shallow copy bc sort() is in-place
 }
 
 // POST /notepads/{notepadId}/notes
