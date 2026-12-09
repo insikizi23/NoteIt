@@ -3,6 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <title>NoteIt</title>
+    <div id="tabs">
+      <button data-view="video">This Video</button>
+      <button data-view="mine">My Notepads</button>
+      <button data-view="shared">Shared With Me</button>
+    </div>
     <style>
       body { font-family: system-ui, sans-serif; padding: 12px; }
       .row { margin: 6px 0; }
@@ -13,24 +18,32 @@
   </head>
   <body>
     <h1>NoteIt</h1>
-    <p id="message">Open a YouTube video to start.</p>
-    <div id="info" hidden>
-      <div class="row"><div class="label">Video</div><div id="title" class="value"></div></div>
-      <div class="row"><div class="label">Key</div><div id="key" class="value"></div></div>
-      <div class="row"><div class="label">Time</div><div id="time"></div></div>
-      <div class="row"><div class="label">Status</div><div id="status" class="value"></div></div>
-      <div id="notepad-none" hidden>
-        <button id="create">Create notepad</button>
+    <div id="view-video">
+      <p id="message">Open a YouTube video to start.</p>
+      <div id="info" hidden>
+        <div class="row"><div class="label">Video</div><div id="title" class="value"></div></div>
+        <div class="row"><div class="label">Key</div><div id="key" class="value"></div></div>
+        <div class="row"><div class="label">Time</div><div id="time"></div></div>
+        <div class="row"><div class="label">Status</div><div id="status" class="value"></div></div>
+        <div id="notepad-none" hidden>
+          <button id="create">Create notepad</button>
+        </div>
+        <div id="notepad" hidden>
+          <div class="label">Notepad</div>
+          <div id="notepad-name" class="value"></div>
+          <form id="note-form" class="row">
+            <input id="note-text" placeholder="Write a note..." maxlength="500" />
+            <button id="add-note" type="submit">Add</button>
+          </form>
+          <div id="notes"></div>
+        </div>
       </div>
-      <div id="notepad" hidden>
-        <div class="label">Notepad</div>
-        <div id="notepad-name" class="value"></div>
-        <form id="note-form" class="row">
-          <input id="note-text" placeholder="Write a note..." maxlength="500" />
-          <button id="add-note" type="submit">Add</button>
-        </form>
-        <div id="notes"></div>
-      </div>
+    </div>
+    <div id="view-mine">
+
+    </div>
+    <div id="view-shared">
+      
     </div>
     <script type="module" src="./index.js"></script>
   </body>

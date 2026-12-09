@@ -1,4 +1,4 @@
-import { listNotepads, createNotepad, listNotes, addNote } from '../lib/api.js'
+import { listNotepads, createNotepad, listNotes, addNote, listSharedWithMe } from '../lib/api.js'
 
 const $ = (id) => document.getElementById(id)
 
@@ -32,12 +32,27 @@ function renderNotepad() {
   renderNotes()
 }
 
+async function sendNotesToPage(notes) {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+    if (tab?.id) {
+      await chrome.tabs.sendMessage(tab.id, { type: 'NOTEIT_SET_NOTES', notes })
+    }
+  } catch {
+    // not a YouTube tab or the content script isn't ready
+  }
+}
+
 async function renderNotes() {
   const box = $('notes')
   box.textContent = ''
-  if (!current) return
+  if (!current) {
+    sendNotesToPage([])
+    return 
+  }
 
   const notes = await listNotes(current.notepadId)
+  sendNotesToPage(notes)
   for (const note of notes) {
     const row = document.createElement('div')
     row.className = 'row'
@@ -121,6 +136,54 @@ async function refresh() {
     // Not a YouTube tab, or the page hasn't loaded the content script yet
     show(null)
   }
+}
+
+// SHARED WITH ME STUFF BELOW
+
+// cycle thru our tabs and only display one
+function showView(name) {
+  for (const v of ['video', 'mine', 'shared']) {
+    $('view-' + v).hidden = v !== name
+  }
+  if (name === 'mine') renderMine()
+  if (name === 'shared') renderShared()
+}
+
+document.querySelectorAll('#tabs button').forEach((b) => {
+  b.addEventListener('click', () => showView(b.dataset.view)) // dataset.view = "data-view" tag in html
+})
+
+function renderList(box, items, subtitle) {
+  box.textContent = ''
+  if (items.length === 0) {
+    box.textContent = 'Nothing here yet.'
+    return
+  }
+  for (const item of items) {
+    const row = document.createElement('div')
+    row.className = 'row'
+
+    const name = document.createElement('div')
+    name.className = 'value'
+    name.textContent = item.name
+
+    const sub = document.createElement('div')
+    sub.className = 'label'
+    sub.textContent = subtitle(item)
+
+    row.append(name, sub)
+    box.appendChild(row)
+  }
+}
+
+async function renderMine() {
+  const items = await listNotepads()
+  renderList($('view-mine'), items, (p) => `${p.noteCount} notes`)
+}
+
+async function renderShared() {
+  const items = await listSharedWithMe()
+  renderList($('view-shared'), items, (s) => `from ${s.ownerEmail}`)
 }
 
 refresh()
