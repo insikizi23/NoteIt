@@ -60,18 +60,7 @@ async function renderNotes() {
     
     // enable seek when clicked by sending a msg thru chrome tabs
     row.style.cursor = 'pointer'
-    row.addEventListener('click', async () => {
-      // have chrome.tabs query for tabs that are currently selected and in the browser window of the extension
-      // it will always return one tab, but the type is an array, so [tab] destructures it by pulling the first item
-      // [tab] is basically using tabs[0]
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
-      if (tab?.id) {
-        chrome.tabs.sendMessage(tab.id, {
-          type: 'NOTEIT_SEEK',
-          seconds: note.timestampSec,
-        })
-      }
-    })
+    row.addEventListener('click', () => jumpTo(current, note.timestampSec))
 
     box.appendChild(row)
   }
@@ -138,11 +127,62 @@ async function refresh() {
   }
 }
 
+function safeVideoUrl(url) {
+  return url.startsWith('https://www.youtube.com/watch?v=') ? url : null
+}
+
+let backTo = 'mine'
+// Detail screen is viewing notepads for other videos
+async function openDetail(notepad, from) {
+  backTo = from
+  showView('detail')
+  $('detail-name').textContent = notepad.name
+
+  const link = $('detail-link')
+  link.textContent = notepad.videoTitle
+  const url = safeVideoUrl(notepad.videoUrl)
+  if (url) link.href = url
+  else link.removeAttribute('href')
+
+  const box = $('detail-notes')
+  box.textContent = ''
+  const notes = await listNotes(notepad.notepadId)
+  for (const note of notes) {
+    const row = document.createElement('div')
+    row.className = 'row'
+    row.style.cursor = 'pointer'
+    row.textContent = `${formatTime(note.timestampSec)} ${note.text}`
+    row.addEventListener('click', () => jumpTo(notepad, note.timestampSec))
+    box.appendChild(row)
+  }
+}
+
+// either seek to the note's timestamp, open a tab where the corerct video is alr opened, or open a new url at that timestamp
+async function jumpTo(notepad, seconds) {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+  let state = null
+  if (tab?.id) {
+    try {
+      state = await chrome.tabs.sendMessage(tab.id, { type: 'NOTEIT_GET_STATE' })
+    } catch {
+      // not a YouTube tab
+    }
+  }
+  if (state?.videoKey === notepad.videoKey) {
+    chrome.tabs.sendMessage(tab.id, { type: 'NOTEIT_SEEK', seconds })
+  } else {
+    const url = safeVideoUrl(notepad.videoUrl)
+    if (url) chrome.tabs.create({ url: `${url}&t=${seconds}s` })
+  }
+}
+
+$('back').addEventListener('click', () => showView(backTo))
+
 // SHARED WITH ME STUFF BELOW
 
 // cycle thru our tabs and only display one
 function showView(name) {
-  for (const v of ['video', 'mine', 'shared']) {
+  for (const v of ['video', 'mine', 'shared', 'detail']) {
     $('view-' + v).hidden = v !== name
   }
   if (name === 'mine') renderMine()
@@ -153,7 +193,7 @@ document.querySelectorAll('#tabs button').forEach((b) => {
   b.addEventListener('click', () => showView(b.dataset.view)) // dataset.view = "data-view" tag in html
 })
 
-function renderList(box, items, subtitle) {
+function renderList(box, items, subtitle, onClick) {
   box.textContent = ''
   if (items.length === 0) {
     box.textContent = 'Nothing here yet.'
@@ -162,6 +202,8 @@ function renderList(box, items, subtitle) {
   for (const item of items) {
     const row = document.createElement('div')
     row.className = 'row'
+    row.style.cursor = 'pointer'
+    row.addEventListener('click', () => onClick(item))
 
     const name = document.createElement('div')
     name.className = 'value'
@@ -177,13 +219,13 @@ function renderList(box, items, subtitle) {
 }
 
 async function renderMine() {
-  const items = await listNotepads()
-  renderList($('view-mine'), items, (p) => `${p.noteCount} notes`)
+  const items = await listNotepads() // p stands for notePad
+  renderList($('view-mine'), items, (p) => `${p.noteCount} notes`, (p) => openDetail(p, 'mine'))
 }
 
 async function renderShared() {
-  const items = await listSharedWithMe()
-  renderList($('view-shared'), items, (s) => `from ${s.ownerEmail}`)
+  const items = await listSharedWithMe() // s stands for Shared notepad
+  renderList($('view-shared'), items, (s) => `from ${s.ownerEmail}`, (s) => openDetail(s, 'shared'))
 }
 
 refresh()
