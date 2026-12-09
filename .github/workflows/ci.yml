@@ -1,0 +1,58 @@
+name: ci
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write # for AWS OIDC
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: backend/package-lock.json }
+      - run: npm ci
+        working-directory: backend
+      - run: npm test
+        working-directory: backend
+      - name: Build image (no push)
+        run: docker build -t noteit-api:ci backend
+
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive terraform
+      - name: Validate
+        working-directory: terraform/envs/dev
+        run: |
+          terraform init -backend=false
+          terraform validate
+      # Plan with the read-only role. Skipped until the repo variables exist.
+      - name: Configure AWS (read-only)
+        if: ${{ vars.PLAN_ROLE_ARN != '' }}
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.PLAN_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: Plan
+        if: ${{ vars.PLAN_ROLE_ARN != '' }}
+        working-directory: terraform/envs/dev
+        run: |
+          terraform init -backend-config="bucket=${{ vars.STATE_BUCKET }}" -backend-config="key=envs/dev/terraform.tfstate" -backend-config="region=us-east-1"
+          terraform plan -lock=false -input=false \
+            -var="state_bucket=${{ vars.STATE_BUCKET }}" -var="extension_id=${{ vars.EXTENSION_ID }}" -var="alert_email=${{ vars.ALERT_EMAIL }}"
+
+  extension:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: extension } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: extension/package-lock.json }
+      - run: npm ci
+      - run: npm run build

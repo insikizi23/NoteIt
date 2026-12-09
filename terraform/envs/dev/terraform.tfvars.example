@@ -1,0 +1,3 @@
+state_bucket = "noteit-tfstate-<account-id>"
+extension_id = "<chrome extension id>"
+alert_email  = "you@example.com"

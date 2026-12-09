@@ -1,0 +1,36 @@
+name: build-push
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      REPO: noteit-api
+      FUNCTION: noteit-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.PUSH_ROLE_ARN }}
+          aws-region: us-east-1
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push
+        run: |
+          IMAGE=${{ steps.ecr.outputs.registry }}/$REPO
+          docker build --provenance=false -t $IMAGE:${{ github.sha }} -t $IMAGE:latest backend
+          docker push $IMAGE:${{ github.sha }}
+          docker push $IMAGE:latest
+          echo "IMAGE_URI=$IMAGE:${{ github.sha }}" >> $GITHUB_ENV
+      - name: Point Lambda at the new image
+        run: |
+          aws lambda update-function-code --function-name $FUNCTION --image-uri $IMAGE_URI >/dev/null
+          aws lambda wait function-updated --function-name $FUNCTION

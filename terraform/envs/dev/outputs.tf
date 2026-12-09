@@ -1,0 +1,9 @@
+output "api_url" { value = module.api.api_url }
+output "user_pool_id" { value = module.auth.user_pool_id }
+output "client_id" { value = module.auth.client_id }
+output "hosted_ui_domain" { value = module.auth.hosted_ui_domain }
+output "region" { value = var.region }
+output "site_url" { value = module.site.url }
+output "ecr_repository_url" { value = module.registry.repository_url }
+output "github_push_role_arn" { value = module.registry.push_role_arn }
+output "github_plan_role_arn" { value = module.registry.plan_role_arn }
