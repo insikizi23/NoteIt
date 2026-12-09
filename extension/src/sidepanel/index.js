@@ -1,4 +1,4 @@
-import { listNotepads, createNotepad, listNotes, addNote, listSharedWithMe } from '../lib/api.js'
+import { listNotepads, createNotepad, listNotes, addNote, listSharedWithMe, shareNotepad } from '../lib/api.js'
 
 const $ = (id) => document.getElementById(id)
 
@@ -132,9 +132,31 @@ function safeVideoUrl(url) {
 }
 
 let backTo = 'mine'
+let detailNotepad = null
+
+$('share-form').addEventListener('submit', async (e) => {
+  e.preventDefault()
+  const userId = $('share-id').value.trim() 
+  if (!detailNotepad || !userId) return 
+  try {
+    await shareNotepad(detailNotepad.notepadId, userId)
+    $('share-msg').textContent = 'Shared Successfully (if a user with that ID exists)'
+    $('share-id').value = ''
+  } catch {
+    $('share-msg').textContent = 'Invalid user ID'
+  }
+})
+
 // Detail screen is viewing notepads for other videos
 async function openDetail(notepad, from) {
   backTo = from
+  detailNotepad = notepad
+
+  // only open share stuff if its from my notepads
+  $('share-form').hidden = from !== 'mine'
+  $('share-msg').textContent = ''
+  $('share-id').value = ''
+
   showView('detail')
   $('detail-name').textContent = notepad.name
 
