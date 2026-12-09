@@ -150,3 +150,14 @@ vite.config.ts.timestamp-*
 
 # Google Extension
 *.pem
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+backend.hcl
+crash.log
+
+# Local-only docs (shared directly, not in the repo)
+docs/
