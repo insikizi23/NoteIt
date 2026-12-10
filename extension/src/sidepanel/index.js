@@ -18,8 +18,13 @@ let lastKey = null
 // current notepad for this video. null if there isn't one yet
 let current = null
 
-// ask api.js (eventually the real API) for all notepads and picks the one with a matching key
+// ask api.js for all notepads and picks the one with a matching key
 async function loadCurrent(videoKey) {
+  if (!getUser()) {
+    current = null
+    renderNotepad()
+    return
+  }
   const all = await listNotepads()
   current = all.find((p) => p.videoKey === videoKey) || null
   renderNotepad()
@@ -253,6 +258,9 @@ async function renderShared() {
 
 //asdf
 function renderAuth() {
+  current = null
+  lastKey = null
+  renderNotepad()
   const user = getUser()
   $('signed-out').hidden = !!user
   $('account').hidden = !user
