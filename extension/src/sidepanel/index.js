@@ -122,6 +122,10 @@ function show(state) {
 }
 
 async function refresh() {
+  if (!$('app').hidden && !getUser()) {
+    $('auth-error').textContent = 'Your session expired. Please sign in again.'
+    renderAuth()
+  }
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
     if (!tab?.id) return show(null)
