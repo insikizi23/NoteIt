@@ -105,7 +105,7 @@ data "aws_iam_policy_document" "push" {
     resources = [aws_ecr_repository.api.arn]
   }
   statement {
-    actions   = ["lambda:UpdateFunctionCode", "lambda:GetFunction"]
+    actions   = ["lambda:UpdateFunctionCode", "lambda:GetFunction", "lambda:GetFunctionConfiguration"]
     resources = ["arn:aws:lambda:${data.aws_region.current.name}:${data.aws_caller_identity.me.account_id}:function:${var.function_name}"]
   }
 }
