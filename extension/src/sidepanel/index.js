@@ -1,4 +1,5 @@
 import { listNotepads, createNotepad, listNotes, addNote, listSharedWithMe, shareNotepad } from '../lib/api.js'
+import { signIn, signOut, getUser } from '../lib/auth.js'
 
 const $ = (id) => document.getElementById(id)
 
@@ -249,6 +250,46 @@ async function renderShared() {
   const items = await listSharedWithMe() // s stands for Shared notepad
   renderList($('view-shared'), items, (s) => `from ${s.ownerEmail}`, (s) => openDetail(s, 'shared'))
 }
+
+//asdf
+function renderAuth() {
+  const user = getUser()
+  $('signed-out').hidden = !!user
+  $('account').hidden = !user
+  $('app').hidden = !user
+  if (user) {
+    $('user-email').textContent = user.email
+    $('user-id').textContent = user.userId
+  }
+}
+
+$('sign-in').addEventListener('click', async () => {
+  $('auth-error').textContent = ''
+  try {
+    await signIn()
+  } catch {
+    $('auth-error').textContent = 'Sign in failed or was cancelled.'
+  }
+  renderAuth()
+})
+
+$('sign-out').addEventListener('click', async () => {
+  await signOut()
+  sendNotesToPage([])
+  renderAuth()
+})
+
+$('copy-id').addEventListener('click', async () => {
+  const user = getUser()
+  if (!user) return
+  await navigator.clipboard.writeText(user.userId)
+  $('copy-id').textContent = 'Copied!'
+  setTimeout(() => {
+    $('copy-id').textContent = 'Copy ID'
+  }, 1500)
+})
+
+renderAuth()
 
 refresh()
 setInterval(refresh, 500)
