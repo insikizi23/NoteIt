@@ -1,5 +1,6 @@
 # NoteIt
 Chrome Note-Taking Extension For Youtube 
+
 https://github.com/insikizi23/NoteIt
 
 ## Diagram
