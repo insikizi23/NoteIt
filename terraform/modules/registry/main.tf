@@ -1,4 +1,10 @@
 variable "github_repo" { type = string } # e.g. insikizi23/NoteIt
+# GitHub puts the numeric owner and repo IDs in the OIDC subject for newer repos
+# (repo:owner@ownerId/repo@repoId). Accept that format as well as the classic one.
+variable "github_immutable_sub" {
+  type    = string
+  default = ""
+}
 variable "function_name" { type = string }
 variable "state_bucket" { type = string }
 variable "create_oidc_provider" {
@@ -37,7 +43,8 @@ resource "aws_iam_openid_connect_provider" "github" {
 }
 
 locals {
-  oidc_arn = var.create_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : "arn:aws:iam::${data.aws_caller_identity.me.account_id}:oidc-provider/token.actions.githubusercontent.com"
+  sub_prefixes = compact(["repo:${var.github_repo}", var.github_immutable_sub])
+  oidc_arn     = var.create_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : "arn:aws:iam::${data.aws_caller_identity.me.account_id}:oidc-provider/token.actions.githubusercontent.com"
 }
 
 data "aws_iam_policy_document" "push_trust" {
@@ -55,7 +62,7 @@ data "aws_iam_policy_document" "push_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:ref:refs/heads/main"]
+      values   = [for p in local.sub_prefixes : "${p}:ref:refs/heads/main"]
     }
   }
 }
@@ -75,7 +82,7 @@ data "aws_iam_policy_document" "plan_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:pull_request"]
+      values   = [for p in local.sub_prefixes : "${p}:pull_request"]
     }
   }
 }

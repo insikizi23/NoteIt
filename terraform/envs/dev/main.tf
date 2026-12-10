@@ -11,6 +11,7 @@ module "database" {
 module "registry" {
   source               = "../../modules/registry"
   github_repo          = var.github_repo
+  github_immutable_sub = var.github_immutable_sub
   function_name        = local.function_name
   state_bucket         = var.state_bucket
   create_oidc_provider = var.create_oidc_provider

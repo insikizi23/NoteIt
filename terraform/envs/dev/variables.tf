@@ -30,3 +30,8 @@ variable "hosted_zone_id" {
   type    = string
   default = ""
 }
+variable "github_immutable_sub" {
+  type        = string
+  default     = "repo:insikizi23@59675580/NoteIt@1453475129"
+  description = "GitHub OIDC subject prefix that includes the numeric owner and repo IDs"
+}
