@@ -1,5 +1,6 @@
 # NoteIt
 Chrome Note-Taking Extension For Youtube 
+https://github.com/insikizi23/NoteIt
 
 ## Diagram
 <img width="1146" height="839" alt="Untitled-2026-12-09-1429 excalidraw" src="https://github.com/user-attachments/assets/f1f17e03-4280-4053-8e68-3f3fdb7a51f0" />
